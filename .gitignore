@@ -1,0 +1,8 @@
+build/
+*.csv
+tests/tmp/
+*.o
+*.a
+*.so
+.env
+config/secrets.json
