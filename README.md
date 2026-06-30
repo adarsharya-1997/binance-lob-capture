@@ -54,7 +54,7 @@ Run unit tests:
 # or: ctest --test-dir build --output-on-failure
 ```
 
-The suite covers decimal parsing, CSV, JSON envelope parsing, order book semantics (gaps, `pu`, qty-zero removal), replay, and end-to-end market-CSV → orderbook-CSV pipelines with stress loops (~12k assertions).
+The suite covers decimal parsing, CSV, JSON envelope parsing, order book semantics (gaps, `pu`, qty-zero removal), latency stats, offline pipeline benchmarks, replay, and end-to-end market-CSV → orderbook-CSV pipelines with stress loops.
 
 
 Quick live capture + replay smoke test (default: 120s, spot, BTCUSDT):
@@ -229,8 +229,18 @@ Replay without network makes grading deterministic; live capture is only needed 
 
 ## Sample metrics
 
-At shutdown the process prints counters to stderr:
+At shutdown the process prints counters and end-to-end latency to stderr:
 
 ```
 metrics messages=... parse_errors=... reconnects=... market_rows=... orderbook_rows=... dropped_diffs=...
+latency_e2e count=... min_ns=... mean_ns=... p50_ns=... p95_ns=... p99_ns=... max_ns=...
+```
+
+**End-to-end latency** (`latency_e2e`) is measured per WebSocket message on the hot path: from entry to `on_message` through JSON parse, market CSV write, order book update, and order book CSV write (nanoseconds, `steady_clock`).
+
+Example after a 2-minute capture:
+
+```bash
+./build/binance_capture --venue spot --symbols BTCUSDT --output-dir ./output --duration 120
+# look for latency_e2e line on stderr
 ```

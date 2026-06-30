@@ -54,6 +54,7 @@ find_package(Threads REQUIRED)
 
 add_library(capture_core
   src/decimal.cpp
+  src/latency.cpp
   src/time_util.cpp
   src/csv.cpp
   src/order_book.cpp
@@ -89,6 +90,8 @@ add_executable(unit_tests
   tests/test_types.cpp
   tests/test_order_book.cpp
   tests/test_replay_e2e.cpp
+  tests/test_latency.cpp
+  tests/test_pipeline_e2e.cpp
 )
 target_link_libraries(unit_tests PRIVATE capture_core)
 target_compile_definitions(unit_tests PRIVATE TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

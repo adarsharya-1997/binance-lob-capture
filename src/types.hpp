@@ -1,5 +1,7 @@
 #pragma once
 
+#include "latency.hpp"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -46,4 +48,5 @@ struct Metrics {
   uint64_t market_rows = 0;
   uint64_t orderbook_rows = 0;
   uint64_t dropped_diffs = 0;
+  LatencyStats e2e_latency;
 };

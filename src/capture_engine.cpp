@@ -2,6 +2,7 @@
 
 #include "csv.hpp"
 #include "json_fields.hpp"
+#include "latency.hpp"
 #include "metrics.hpp"
 #include "replay.hpp"
 #include "time_util.hpp"
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <sstream>
@@ -183,6 +185,7 @@ void CaptureEngine::handle_payload(const Timestamp& recv_ts, std::string_view sy
 }
 
 void CaptureEngine::on_message(const char* data, size_t len) {
+  const auto t0 = std::chrono::steady_clock::now();
   ++metrics_.messages;
   const Timestamp recv_ts = now_timestamp();
 
@@ -191,6 +194,8 @@ void CaptureEngine::on_message(const char* data, size_t len) {
   std::string err;
   if (!extract_stream_and_payload(data, len, stream, payload, err)) {
     ++metrics_.parse_errors;
+    metrics_.e2e_latency.record(
+        static_cast<uint64_t>(steady_elapsed_ns(t0, std::chrono::steady_clock::now())));
     return;
   }
 
@@ -198,12 +203,17 @@ void CaptureEngine::on_message(const char* data, size_t len) {
   const auto symbol = symbol_from_stream(stream);
   if (symbol.empty() || !states_.count(symbol)) {
     ++metrics_.parse_errors;
+    metrics_.e2e_latency.record(
+        static_cast<uint64_t>(steady_elapsed_ns(t0, std::chrono::steady_clock::now())));
     return;
   }
 
   auto& state = state_for(symbol);
   write_market_row(state, symbol, recv_ts, kind, payload);
   handle_payload(recv_ts, symbol, kind, payload);
+
+  metrics_.e2e_latency.record(
+      static_cast<uint64_t>(steady_elapsed_ns(t0, std::chrono::steady_clock::now())));
 }
 
 void CaptureEngine::on_connected() {
